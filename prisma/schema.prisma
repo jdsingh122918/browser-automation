@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Session {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  browserType String   @default("chromium")
+  headless    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  scripts     Script[]
+  executions  Execution[]
+  schedules   Schedule[]
+  nlCommands  NLCommand[]
+}
+
+model Script {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  code        String
+  sessionId   String
+  session     Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  executions  Execution[]
+  schedules   Schedule[]
+}
+
+model Execution {
+  id          String    @id @default(cuid())
+  status      String    @default("pending")
+  logs        String    @default("[]")
+  error       String?
+  startedAt   DateTime?
+  completedAt DateTime?
+  sessionId   String
+  session     Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  scriptId    String
+  script      Script    @relation(fields: [scriptId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+}
+
+model Schedule {
+  id        String    @id @default(cuid())
+  cronExpr  String
+  enabled   Boolean   @default(true)
+  lastRun   DateTime?
+  nextRun   DateTime?
+  sessionId String
+  session   Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  scriptId  String
+  script    Script    @relation(fields: [scriptId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Recording {
+  id            String   @id @default(cuid())
+  name          String
+  actions       String
+  generatedCode String?
+  createdAt     DateTime @default(now())
+}
+
+model NLCommand {
+  id            String    @id @default(cuid())
+  input         String    // Original natural language input
+  generatedCode String?   // Generated script code
+  executedAt    DateTime?
+  successful    Boolean?
+  sessionId     String?
+  session       Session?  @relation(fields: [sessionId], references: [id])
+  createdAt     DateTime  @default(now())
+}
+
+model UserPreferences {
+  id                    String   @id @default(cuid())
+  openRouterApiKey      String?
+  preferredModel        String   @default("anthropic/claude-3-haiku")
+  codeDetailLevel       String   @default("verbose") // minimal, documented, verbose
+  executeImmediately    Boolean  @default(false)
+  voiceInputEnabled     Boolean  @default(true)
+  suggestionsEnabled    Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
